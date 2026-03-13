@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import api from "../lib/api";
 import { formatCurrency, formatDate, PIPELINE_STAGES } from "../lib/utils";
 import { Button } from "../components/ui/button";
@@ -14,7 +15,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group";
 import { CurrencyInput } from "../components/CurrencyInput";
 import { toast } from "sonner";
-import { Plus, MoreVertical, Phone, Mail, Building, Calendar, DollarSign, Bell, Trash2, UserCheck, GripVertical, MessageCircle, RefreshCw, User, UserPlus } from "lucide-react";
+import { Plus, MoreVertical, Phone, Mail, Building, Calendar, DollarSign, Bell, Trash2, UserCheck, GripVertical, MessageCircle, RefreshCw, User } from "lucide-react";
 
 const STAGES_ORDER = ["novo_lead", "contato_feito", "reuniao", "proposta", "fechado", "perdido"];
 
@@ -27,6 +28,7 @@ const TIPO_SERVICO_OPTIONS = [
 ];
 
 export default function CRMPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -50,7 +52,13 @@ export default function CRMPage() {
 
   useEffect(() => {
     fetchLeads();
-  }, []);
+    // Verificar se deve abrir modal automaticamente (vindo do Dashboard)
+    if (searchParams.get("action") === "new") {
+      setModalOpen(true);
+      // Limpar o parâmetro da URL
+      setSearchParams({});
+    }
+  }, [searchParams, setSearchParams]);
 
   const fetchLeads = async () => {
     try {
@@ -211,15 +219,16 @@ export default function CRMPage() {
   }
 
   return (
-    <div className="p-6 md:p-8 pb-24 md:pb-8" data-testid="crm-page">
+    <div className="p-6 md:p-8" data-testid="crm-page">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Oportunidades</h1>
-          <p className="text-slate-500 mt-1">Pipeline de vendas</p>
+          <h1 className="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">Oportunidades</h1>
+          <p className="text-slate-500 mt-1 hidden md:block">Pipeline de vendas</p>
         </div>
-        <Button onClick={() => openModal()} className="gap-2 hidden md:flex" data-testid="add-lead-btn">
+        <Button onClick={() => openModal()} className="gap-2 bg-blue-600 hover:bg-blue-700 text-white" data-testid="add-lead-btn">
           <Plus className="w-4 h-4" />
-          Nova Oportunidade
+          <span className="hidden sm:inline">Nova Oportunidade</span>
+          <span className="sm:hidden">Novo</span>
         </Button>
       </div>
 
@@ -258,16 +267,6 @@ export default function CRMPage() {
         ))}
       </div>
       
-      {/* FAB - Floating Action Button para Mobile */}
-      <Button 
-        onClick={() => openModal()} 
-        className="fixed bottom-6 right-6 md:hidden w-14 h-14 rounded-full shadow-lg z-50 bg-blue-600 hover:bg-blue-700"
-        size="icon"
-        data-testid="fab-add-lead"
-      >
-        <UserPlus className="w-6 h-6" />
-      </Button>
-
       {/* Lead Modal - Ordem: Empresa, Nome Contato, Telefone, Email, Valor, Observações */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
         <DialogContent className="max-w-lg" data-testid="lead-modal">

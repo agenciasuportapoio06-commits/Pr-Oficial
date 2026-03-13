@@ -25,7 +25,8 @@ import {
   RefreshCw,
   User,
   CreditCard,
-  Building
+  Building,
+  Plus
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -125,19 +126,29 @@ export default function DashboardPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Painel</h1>
-          <p className="text-slate-500 mt-1">Visão geral do seu negócio</p>
+          <h1 className="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">Painel</h1>
+          <p className="text-slate-500 mt-1 hidden md:block">Visão geral do seu negócio</p>
         </div>
-        <Button 
-          variant="outline" 
-          size="sm" 
-          onClick={() => setSettingsOpen(true)}
-          className="gap-2"
-          data-testid="settings-btn"
-        >
-          <Settings className="w-4 h-4" />
-          Configurar Meta
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button 
+            onClick={() => navigate("/crm?action=new")}
+            className="gap-2 bg-blue-600 hover:bg-blue-700 text-white"
+            data-testid="dashboard-new-lead-btn"
+          >
+            <Plus className="w-4 h-4" />
+            <span className="hidden sm:inline">Nova Oportunidade</span>
+            <span className="sm:hidden">Novo</span>
+          </Button>
+          <Button 
+            variant="outline" 
+            size="icon"
+            onClick={() => setSettingsOpen(true)}
+            className="hidden md:flex"
+            data-testid="settings-btn"
+          >
+            <Settings className="w-4 h-4" />
+          </Button>
+        </div>
       </div>
 
       {/* Meta do Mês */}
