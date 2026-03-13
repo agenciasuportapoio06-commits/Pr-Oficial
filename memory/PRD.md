@@ -4,8 +4,8 @@
 - **Nome:** RankFlow
 - **Descrição:** Sistema de Gestão para Google Empresas
 - **Stack:** React + Tailwind + Shadcn UI | FastAPI | MongoDB
-- **Versão:** 1.5.0
-- **Última Atualização:** 09/03/2026
+- **Versão:** 1.6.0
+- **Última Atualização:** 13/03/2026
 
 ---
 
@@ -42,29 +42,33 @@ Sistema de gestão para agências de marketing digital que gerenciam perfis de c
 - [x] Conversão lead → cliente com escolha de plano
 - [x] Modal pergunta plano ao fechar lead
 - [x] Registro financeiro automático na conversão
+- [x] Campo tipo_servico (4 opções)
 
 ### Clientes
 - [x] Campo "plan": unico | recorrente
+- [x] Campo "tipo_servico": otimizacao_perfil, recorrente, unico, outros_servicos
 - [x] Separação por plano na interface
-- [x] Checklist de onboarding (12 etapas) - igual para todos
+- [x] Checklist de onboarding (12 etapas) - exceto outros_servicos
 - [x] Checklist semanal automático (apenas recorrentes)
-- [x] Tarefas do cliente separadas da Agenda
+- [x] Registro financeiro automático ao criar cliente com valor > 0
 
 ### Agenda
 - [x] Tarefas/Compromissos com data E HORÁRIO
 - [x] Tipos: Onboarding, Recorrente, Follow-up, Outro
 - [x] Vinculação com cliente ou lead
-- [x] Visualização clara: Horário + Título + Cliente
+- [x] Ordenação por data ASC, horário ASC
 
 ### Financeiro
 - [x] Pagamentos vinculados a clientes
 - [x] Tipos: Pontual e Recorrente
 - [x] Registro automático na conversão de leads
+- [x] Registro automático ao criar cliente direto
 
 ### Dashboard (Painel)
-- [x] Compromissos do dia (com horário e cliente)
-- [x] Contagem de clientes
-- [x] Alertas (leads parados, inadimplentes)
+- [x] Meta do Mês (1º lugar)
+- [x] Compromissos do dia com destaque visual (2º lugar)
+- [x] Cards de estatísticas
+- [x] Indicadores Operacionais
 - [x] Interface traduzida PT-BR
 
 ### Admin Master
@@ -76,50 +80,48 @@ Sistema de gestão para agências de marketing digital que gerenciam perfis de c
 
 ## What's Been Implemented
 
+### 13/03/2026 - Correção Global v1.6.0
+1. ✅ **Ordenação de Tarefas** - due_date ASC, due_time ASC
+2. ✅ **Financeiro Automático** - Cliente direto com valor cria registro
+3. ✅ **Campo tipo_servico** - Em leads e clientes (4 opções)
+4. ✅ **Lógica outros_servicos** - NÃO cria checklist
+5. ✅ **Dashboard Reorganizado** - Compromissos em destaque após Meta
+6. ✅ **FAB Mobile** - Botão flutuante no CRM
+
 ### 09/03/2026 - Melhorias de Usabilidade (v1.5.0)
-1. ✅ **Agenda com Horário** - Campo HH:MM para compromissos
-2. ✅ **Visualização Melhorada** - Tarefas mostram Horário + Título + Cliente
-3. ✅ **Conversão Lead → Financeiro** - Registro automático quando tem valor
-4. ✅ **FAB Mobile** - Botão flutuante para criar oportunidade no celular
-5. ✅ **Dashboard Reorganizado** - Compromissos do Dia com formatação clara
-6. ✅ **Ordem de Campos** - Empresa primeiro nos cadastros
-7. ✅ **Tradução PT-BR** - Sistema 100% em português
-   - Dashboard → Painel
-   - CRM → Oportunidades
-   - Lead → Oportunidade
-   - Task → Tarefa/Compromisso
+1. ✅ Agenda com Horário - Campo HH:MM
+2. ✅ Visualização Melhorada - Horário + Título + Cliente
+3. ✅ Conversão Lead → Financeiro
+4. ✅ Ordem de Campos - Empresa primeiro
+5. ✅ Tradução PT-BR completa
 
-### 08/03/2026 - Cobrança Stripe + Dashboard Operacional (v1.4.0)
-1. ✅ Cobrança com Stripe Checkout (link de pagamento)
+### 08/03/2026 - Cobrança Stripe + Dashboard (v1.4.0)
+1. ✅ Cobrança com Stripe Checkout
 2. ✅ Dashboard com 4 indicadores operacionais
-3. ✅ Seção Cobranças no perfil do cliente
-
-### 05/03/2026 - Correções de Auditoria (v1.0.0)
-1. ✅ Bug crítico: API de clientes (campo plan faltando)
-2. ✅ Checklist inicial com 12 etapas corretas
-3. ✅ Separação de clientes por plano na UI
 
 ---
 
-## Arquivos Modificados (v1.5.0)
-
-### Frontend
-- `/app/frontend/src/pages/DashboardPage.js` - Tradução, Compromissos do Dia
-- `/app/frontend/src/pages/AgendaPage.js` - Campo horário, visualização melhorada
-- `/app/frontend/src/pages/CRMPage.js` - FAB mobile, ordem campos, tradução
-- `/app/frontend/src/pages/ClientsPage.js` - Ordem campos cadastro
-- `/app/frontend/src/components/Layout.js` - Tradução sidebar
-- `/app/frontend/src/lib/utils.js` - formatTime, PIPELINE_STAGES traduzido
+## Arquivos Modificados (v1.6.0)
 
 ### Backend
-- `/app/backend/server.py` - Campo due_time, registro financeiro na conversão
+- `/app/backend/server.py`
+  - LeadCreate/LeadResponse: campo tipo_servico
+  - ClientCreate/ClientResponse: campo tipo_servico  
+  - POST /clients: registro financeiro automático
+  - POST /leads/{id}/convert: usa tipo_servico, lógica outros_servicos
+  - GET /tasks: ordenação due_date+due_time
+
+### Frontend
+- `/app/frontend/src/pages/DashboardPage.js` - Reorganização visual
+- `/app/frontend/src/pages/CRMPage.js` - Campo tipo_servico
+- `/app/frontend/src/pages/ClientsPage.js` - Campo tipo_servico
 
 ---
 
 ## Prioritized Backlog
 
 ### P0 - Concluído
-- [x] Todas as 9 melhorias de usabilidade solicitadas
+- [x] Todas as correções solicitadas implementadas
 
 ### P1 - Próximas Features
 - [ ] Drag and drop no Kanban
@@ -136,42 +138,9 @@ Sistema de gestão para agências de marketing digital que gerenciam perfis de c
 
 ---
 
-## Technical Architecture
-
-### Frontend (Port 3000)
-```
-React 18 + Tailwind CSS + Shadcn UI
-├── Context API (Auth)
-├── React Router v6
-├── Axios (API client)
-└── Sonner (Toasts)
-```
-
-### Backend (Port 8001)
-```
-FastAPI + Motor (Async MongoDB)
-├── JWT Authentication
-├── Role-based Access Control
-├── Pydantic Models
-└── CORS middleware
-```
-
-### Database (Port 27017)
-```
-MongoDB Collections:
-├── users
-├── leads
-├── clients (com checklist e weekly_tasks)
-├── tasks (com due_time para horário)
-├── payments (com origin para rastreio)
-└── audit_logs
-```
-
----
-
 ## Credenciais de Acesso
 - **Admin:** admin@rankflow.com / admin123456
 
 ---
 
-*Documento atualizado em 09/03/2026*
+*Documento atualizado em 13/03/2026*
