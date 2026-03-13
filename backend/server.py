@@ -110,6 +110,7 @@ class LeadCreate(BaseModel):
     next_contact: Optional[str] = None
     reminder: Optional[str] = None
     notes: Optional[str] = None
+    tipo_servico: str = "otimizacao_perfil"  # Tipo de serviço
 
 class LeadUpdate(BaseModel):
     name: Optional[str] = None
@@ -121,6 +122,7 @@ class LeadUpdate(BaseModel):
     next_contact: Optional[str] = None
     reminder: Optional[str] = None
     notes: Optional[str] = None
+    tipo_servico: Optional[str] = None
 
 class LeadResponse(BaseModel):
     id: str
@@ -133,6 +135,7 @@ class LeadResponse(BaseModel):
     next_contact: Optional[str]
     reminder: Optional[str]
     notes: Optional[str]
+    tipo_servico: Optional[str] = None
     user_id: str
     created_at: str
     updated_at: str
@@ -143,6 +146,9 @@ class ChecklistItem(BaseModel):
     title: str
     completed: bool = False
 
+# Tipos de serviço disponíveis
+TIPO_SERVICO_OPTIONS = ["otimizacao_perfil", "recorrente", "unico", "outros_servicos"]
+
 class ClientCreate(BaseModel):
     name: str
     email: Optional[str] = None
@@ -150,6 +156,7 @@ class ClientCreate(BaseModel):
     company: Optional[str] = None
     contract_value: float = 0.0
     plan: str = "recorrente"  # "unico" ou "recorrente"
+    tipo_servico: str = "otimizacao_perfil"  # Tipo de serviço
     notes: Optional[str] = None
 
 class ClientUpdate(BaseModel):
@@ -159,6 +166,7 @@ class ClientUpdate(BaseModel):
     company: Optional[str] = None
     contract_value: Optional[float] = None
     plan: Optional[str] = None
+    tipo_servico: Optional[str] = None
     notes: Optional[str] = None
 
 class WeeklyTask(BaseModel):
@@ -174,6 +182,7 @@ class ClientResponse(BaseModel):
     company: Optional[str]
     contract_value: float
     plan: Optional[str]
+    tipo_servico: Optional[str] = None
     notes: Optional[str]
     checklist: List[ChecklistItem]
     weekly_tasks: Optional[List[WeeklyTask]] = []
@@ -471,6 +480,7 @@ async def create_lead(data: LeadCreate, user: dict = Depends(get_current_user)):
         "next_contact": data.next_contact,
         "reminder": data.reminder,
         "notes": data.notes,
+        "tipo_servico": data.tipo_servico,
         "user_id": user["id"],
         "created_at": now,
         "updated_at": now
@@ -593,8 +603,15 @@ async def convert_lead_to_client(lead_id: str, plan: str = "unico", user: dict =
     now = datetime.now(timezone.utc).isoformat()
     today_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     
-    # Checklist de onboarding completo (12 etapas) - igual para todos os planos
-    checklist = generate_checklist(DEFAULT_ONBOARDING_CHECKLIST)
+    # Pegar tipo_servico do lead
+    tipo_servico = lead.get("tipo_servico", "otimizacao_perfil")
+    
+    # Se tipo_servico = "outros_servicos", NÃO criar checklist
+    if tipo_servico == "outros_servicos":
+        checklist = []
+    else:
+        # Checklist de onboarding completo (12 etapas) - igual para todos os planos
+        checklist = generate_checklist(DEFAULT_ONBOARDING_CHECKLIST)
     
     client_doc = {
         "id": client_id,
@@ -604,6 +621,7 @@ async def convert_lead_to_client(lead_id: str, plan: str = "unico", user: dict =
         "company": lead.get("company"),
         "contract_value": lead.get("contract_value", 0),
         "plan": plan,
+        "tipo_servico": tipo_servico,
         "notes": lead.get("notes"),
         "checklist": checklist,
         "weekly_tasks": [],
@@ -655,9 +673,14 @@ async def get_client(client_id: str, user: dict = Depends(get_current_user)):
 async def create_client(data: ClientCreate, user: dict = Depends(get_current_user)):
     client_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc).isoformat()
+    today_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     
-    # Checklist de onboarding completo (12 etapas)
-    checklist = generate_checklist(DEFAULT_ONBOARDING_CHECKLIST)
+    # Se tipo_servico = "outros_servicos", NÃO criar checklist
+    if data.tipo_servico == "outros_servicos":
+        checklist = []
+    else:
+        # Checklist de onboarding completo (12 etapas)
+        checklist = generate_checklist(DEFAULT_ONBOARDING_CHECKLIST)
     
     client_doc = {
         "id": client_id,
@@ -667,6 +690,7 @@ async def create_client(data: ClientCreate, user: dict = Depends(get_current_use
         "company": data.company,
         "contract_value": data.contract_value,
         "plan": data.plan or "unico",
+        "tipo_servico": data.tipo_servico,
         "notes": data.notes,
         "checklist": checklist,
         "weekly_tasks": [],
@@ -676,6 +700,24 @@ async def create_client(data: ClientCreate, user: dict = Depends(get_current_use
         "updated_at": now
     }
     await db.clients.insert_one(client_doc)
+    
+    # Se cliente tem valor de contrato > 0, criar registro financeiro automático
+    if data.contract_value > 0:
+        payment_doc = {
+            "id": str(uuid.uuid4()),
+            "client_id": client_id,
+            "client_name": data.name,
+            "description": f"Cadastro de Cliente - {data.name}",
+            "amount": data.contract_value,
+            "payment_type": "recorrente" if data.plan == "recorrente" else "pontual",
+            "due_date": today_date,
+            "paid": True,  # Status inicial: Recebido
+            "origin": "manual_client_creation",
+            "user_id": user["id"],
+            "created_at": now
+        }
+        await db.payments.insert_one(payment_doc)
+    
     return client_doc
 
 @api_router.put("/clients/{client_id}/checklist/{item_id}")
@@ -920,7 +962,8 @@ async def get_tasks(filter: Optional[str] = None, user: dict = Depends(get_curre
     elif filter == "pending":
         query["completed"] = False
     
-    tasks = await db.tasks.find(query, {"_id": 0}).sort("due_date", 1).to_list(1000)
+    # Ordenar por data ASC e depois por horário ASC
+    tasks = await db.tasks.find(query, {"_id": 0}).sort([("due_date", 1), ("due_time", 1)]).to_list(1000)
     return tasks
 
 @api_router.post("/tasks", response_model=TaskResponse)

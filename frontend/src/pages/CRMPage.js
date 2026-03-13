@@ -18,6 +18,14 @@ import { Plus, MoreVertical, Phone, Mail, Building, Calendar, DollarSign, Bell, 
 
 const STAGES_ORDER = ["novo_lead", "contato_feito", "reuniao", "proposta", "fechado", "perdido"];
 
+// Tipos de serviço disponíveis
+const TIPO_SERVICO_OPTIONS = [
+  { value: "otimizacao_perfil", label: "Otimização de Perfil" },
+  { value: "recorrente", label: "Recorrente" },
+  { value: "unico", label: "Único" },
+  { value: "outros_servicos", label: "Outros Serviços" },
+];
+
 export default function CRMPage() {
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -37,6 +45,7 @@ export default function CRMPage() {
     next_contact: "",
     reminder: "",
     notes: "",
+    tipo_servico: "otimizacao_perfil",
   });
 
   useEffect(() => {
@@ -159,6 +168,7 @@ export default function CRMPage() {
         next_contact: lead.next_contact || "",
         reminder: lead.reminder || "",
         notes: lead.notes || "",
+        tipo_servico: lead.tipo_servico || "otimizacao_perfil",
       });
     } else {
       setEditingLead(null);
@@ -172,6 +182,7 @@ export default function CRMPage() {
         next_contact: "",
         reminder: "",
         notes: "",
+        tipo_servico: "otimizacao_perfil",
       });
     }
     setModalOpen(true);
@@ -321,6 +332,26 @@ export default function CRMPage() {
                   onChange={(value) => setFormData({ ...formData, contract_value: value })}
                   data-testid="lead-value-input"
                 />
+              </div>
+              
+              {/* 6. Tipo de Serviço */}
+              <div className="space-y-2">
+                <Label>Tipo de Serviço *</Label>
+                <Select
+                  value={formData.tipo_servico}
+                  onValueChange={(value) => setFormData({ ...formData, tipo_servico: value })}
+                >
+                  <SelectTrigger data-testid="lead-tipo-servico-select">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TIPO_SERVICO_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               
               {/* Estágio */}

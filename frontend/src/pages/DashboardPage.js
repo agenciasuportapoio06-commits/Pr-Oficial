@@ -170,6 +170,56 @@ export default function DashboardPage() {
         </CardContent>
       </Card>
 
+      {/* PRIORIDADE 2: Compromissos do Dia - Em destaque */}
+      <Card className="border-2 border-amber-200 shadow-md bg-gradient-to-r from-amber-50/50 to-white" data-testid="tasks-today-priority">
+        <CardContent className="p-6">
+          <h3 className="font-bold text-lg text-slate-900 mb-4 flex items-center gap-2">
+            <Calendar className="w-6 h-6 text-amber-600" />
+            Compromissos do Dia
+            {stats?.tasks_today_list && stats.tasks_today_list.length > 0 && (
+              <Badge className="bg-amber-500 text-white ml-2">{stats.tasks_today_list.length}</Badge>
+            )}
+          </h3>
+          {stats?.tasks_today_list && stats.tasks_today_list.length > 0 ? (
+            <div className="space-y-3">
+              {stats.tasks_today_list.map((task) => (
+                <div key={task.id} className="flex items-start gap-3 p-4 bg-white rounded-xl border border-amber-100 shadow-sm hover:shadow-md transition-shadow">
+                  {/* Horário */}
+                  {task.due_time ? (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-100 text-amber-700 rounded-lg text-sm font-mono font-bold shrink-0">
+                      <Clock className="w-4 h-4" />
+                      {formatTime(task.due_time)}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 text-slate-500 rounded-lg text-sm font-mono shrink-0">
+                      <Clock className="w-4 h-4" />
+                      --:--
+                    </span>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    {/* Nome da tarefa */}
+                    <p className="font-semibold text-slate-800">{task.title}</p>
+                    {/* Cliente relacionado */}
+                    {(task.client_name || task.lead_name) && (
+                      <div className="flex items-center gap-1 mt-1 text-sm text-emerald-600">
+                        <Building className="w-4 h-4" />
+                        <span>{task.client_name || task.lead_name}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8 text-slate-400">
+              <CheckCircle2 className="w-12 h-12 mx-auto mb-2 opacity-50 text-emerald-400" />
+              <p className="font-medium">Nenhum compromisso para hoje</p>
+              <p className="text-sm">Aproveite para prospectar novos clientes!</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
       {/* Alertas */}
       {stats?.alerts && stats.alerts.length > 0 && (
         <div className="space-y-3" data-testid="alerts-section">
@@ -346,52 +396,6 @@ export default function DashboardPage() {
 
       {/* Two Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Compromissos do Dia - Melhoria 5 e 6: Nova formatação */}
-        <Card className="border-slate-200 shadow-sm" data-testid="tasks-today-card">
-          <CardContent className="p-6">
-            <h3 className="font-semibold text-slate-900 mb-4 flex items-center gap-2">
-              <Calendar className="w-5 h-5 text-amber-600" />
-              Compromissos do Dia
-            </h3>
-            {stats?.tasks_today_list && stats.tasks_today_list.length > 0 ? (
-              <div className="space-y-3">
-                {stats.tasks_today_list.map((task) => (
-                  <div key={task.id} className="flex items-start gap-3 p-3 bg-gradient-to-r from-slate-50 to-white rounded-xl border border-slate-100">
-                    {/* Horário */}
-                    {task.due_time ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-700 rounded text-sm font-mono font-bold shrink-0">
-                        <Clock className="w-3 h-3" />
-                        {formatTime(task.due_time)}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2 py-1 bg-slate-100 text-slate-500 rounded text-sm font-mono shrink-0">
-                        <Clock className="w-3 h-3" />
-                        --:--
-                      </span>
-                    )}
-                    <div className="flex-1 min-w-0">
-                      {/* Nome da tarefa */}
-                      <p className="text-sm font-semibold text-slate-800 truncate">{task.title}</p>
-                      {/* Cliente relacionado */}
-                      {(task.client_name || task.lead_name) && (
-                        <div className="flex items-center gap-1 mt-1 text-xs text-emerald-600">
-                          <Building className="w-3 h-3" />
-                          <span>{task.client_name || task.lead_name}</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-8 text-slate-400">
-                <Calendar className="w-10 h-10 mx-auto mb-2 opacity-50" />
-                <p>Nenhum compromisso para hoje</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
         {/* Pipeline de Vendas */}
         <Card className="border-slate-200 shadow-sm" data-testid="pipeline-card">
           <CardContent className="p-6">

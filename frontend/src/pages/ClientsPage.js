@@ -15,6 +15,14 @@ import { CurrencyInput } from "../components/CurrencyInput";
 import { toast } from "sonner";
 import { Plus, Search, Building, Phone, Mail, DollarSign, ChevronRight, Trash2, MessageCircle, RefreshCw, User } from "lucide-react";
 
+// Tipos de serviço disponíveis
+const TIPO_SERVICO_OPTIONS = [
+  { value: "otimizacao_perfil", label: "Otimização de Perfil" },
+  { value: "recorrente", label: "Recorrente" },
+  { value: "unico", label: "Único" },
+  { value: "outros_servicos", label: "Outros Serviços" },
+];
+
 export default function ClientsPage() {
   const navigate = useNavigate();
   const [clients, setClients] = useState([]);
@@ -29,6 +37,7 @@ export default function ClientsPage() {
     company: "",
     contract_value: 0,
     plan: "recorrente",
+    tipo_servico: "otimizacao_perfil",
     notes: "",
   });
 
@@ -86,6 +95,7 @@ export default function ClientsPage() {
       company: "",
       contract_value: 0,
       plan: "recorrente",
+      tipo_servico: "otimizacao_perfil",
       notes: "",
     });
   };
@@ -399,6 +409,26 @@ export default function ClientsPage() {
                   <SelectContent>
                     <SelectItem value="recorrente">Cliente Recorrente</SelectItem>
                     <SelectItem value="unico">Cliente Único</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              {/* Tipo de Serviço */}
+              <div className="space-y-2">
+                <Label>Tipo de Serviço *</Label>
+                <Select
+                  value={formData.tipo_servico}
+                  onValueChange={(value) => setFormData({ ...formData, tipo_servico: value })}
+                >
+                  <SelectTrigger data-testid="client-tipo-servico-select">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TIPO_SERVICO_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
