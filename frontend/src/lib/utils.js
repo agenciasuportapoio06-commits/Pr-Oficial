@@ -79,7 +79,7 @@ export function isThisWeek(dateString) {
 }
 
 export const PIPELINE_STAGES = {
-  novo_lead: { label: "Novo Lead", color: "blue" },
+  novo_lead: { label: "Nova Oportunidade", color: "blue" },
   contato_feito: { label: "Contato Feito", color: "purple" },
   reuniao: { label: "Reunião", color: "amber" },
   proposta: { label: "Proposta", color: "cyan" },
@@ -90,7 +90,16 @@ export const PIPELINE_STAGES = {
 export const TASK_TYPES = {
   recorrente: { label: "Recorrente", color: "blue" },
   unico: { label: "Único", color: "slate" },
+  follow_up: { label: "Follow-up", color: "amber" },
+  onboarding: { label: "Onboarding", color: "emerald" },
+  outro: { label: "Outro", color: "gray" },
 };
+
+// Formatar horário para exibição
+export function formatTime(timeString) {
+  if (!timeString) return "";
+  return timeString.substring(0, 5); // Retorna HH:MM
+}
 
 export const PAYMENT_TYPES = {
   pontual: { label: "Pontual", color: "blue" },

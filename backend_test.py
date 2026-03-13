@@ -5,7 +5,7 @@ from datetime import datetime
 import json
 
 class RankFlowAPITester:
-    def __init__(self, base_url="https://rankflow-build.preview.emergentagent.com"):
+    def __init__(self, base_url="https://agencia-relaunch.preview.emergentagent.com"):
         self.base_url = base_url
         self.token = None
         self.tests_run = 0
@@ -559,6 +559,172 @@ class RankFlowAPITester:
         
         return True
 
+    def test_task_with_time(self):
+        """Test creating task with time field (due_time)"""
+        print("\n⏰ Testing Task with Time Field...")
+        
+        # Create task with time
+        task_data = {
+            "title": "Reunião Cliente às 14h",
+            "description": "Apresentação proposta comercial",
+            "task_type": "reuniao",
+            "due_date": "2024-12-31", 
+            "due_time": "14:30",  # HH:MM format
+            "client_id": None,
+            "lead_id": None
+        }
+        
+        success, response = self.run_test(
+            "Create Task with Time",
+            "POST",
+            "tasks",
+            200,
+            data=task_data
+        )
+        
+        if not success:
+            return False
+            
+        task_id = response.get('id')
+        due_time = response.get('due_time')
+        
+        if not task_id:
+            print("❌ No task ID returned")
+            return False
+            
+        if due_time != "14:30":
+            print(f"❌ Expected due_time '14:30', got '{due_time}'")
+            return False
+            
+        self.created_items['tasks'].append(task_id)
+        print(f"   ✅ Created task with time: {due_time}")
+        
+        return True
+
+    def test_lead_conversion_creates_payment(self):
+        """Test that converting lead with value creates payment record"""
+        print("\n💰 Testing Lead Conversion Creates Payment...")
+        
+        # Create lead with contract value
+        lead_data = {
+            "name": "Payment Test Lead",
+            "email": "payment.lead@test.com",
+            "phone": "+55 11 77777-7777",
+            "company": "Payment Test Corp",
+            "stage": "proposta",
+            "contract_value": 8500.0,  # Has value
+            "notes": "Lead for testing payment creation"
+        }
+        
+        success, response = self.run_test(
+            "Create Lead with Value",
+            "POST",
+            "leads",
+            200,
+            data=lead_data
+        )
+        
+        if not success:
+            return False
+            
+        lead_id = response.get('id')
+        if not lead_id:
+            print("❌ No lead ID returned")
+            return False
+            
+        self.created_items['leads'].append(lead_id)
+        print(f"   ✅ Created lead with value R$ 8.500")
+        
+        # Get current payments count
+        success, payments_before = self.run_test(
+            "Get Payments Before Conversion",
+            "GET",
+            "payments",
+            200
+        )
+        
+        if not success:
+            return False
+            
+        payments_count_before = len(payments_before)
+        print(f"   📊 Payments before conversion: {payments_count_before}")
+        
+        # Convert lead to client
+        success, client_response = self.run_test(
+            "Convert Lead with Value to Client",
+            "POST",
+            f"leads/{lead_id}/convert",
+            200,
+            query_params={"plan": "recorrente"}
+        )
+        
+        if not success:
+            return False
+            
+        client_id = client_response.get('id')
+        if not client_id:
+            print("❌ No client ID returned from conversion")
+            return False
+            
+        self.created_items['clients'].append(client_id)
+        print(f"   ✅ Converted lead to client")
+        
+        # Check if payment was created
+        success, payments_after = self.run_test(
+            "Get Payments After Conversion",
+            "GET",
+            "payments", 
+            200
+        )
+        
+        if not success:
+            return False
+            
+        payments_count_after = len(payments_after)
+        print(f"   📊 Payments after conversion: {payments_count_after}")
+        
+        if payments_count_after <= payments_count_before:
+            print("❌ No payment created after lead conversion")
+            return False
+            
+        # Find the new payment
+        new_payment = None
+        for payment in payments_after:
+            if payment.get('client_id') == client_id and payment.get('origin') == 'conversao_lead':
+                new_payment = payment
+                break
+                
+        if not new_payment:
+            # Try finding by amount and client_id (if origin field is not set)
+            for payment in payments_after:
+                if payment.get('client_id') == client_id and payment.get('amount') == 8500.0:
+                    new_payment = payment
+                    break
+        
+        if not new_payment:
+            print("❌ Could not find payment created from lead conversion")
+            return False
+            
+        self.created_items['payments'].append(new_payment['id'])
+        
+        # Validate payment details
+        expected_amount = 8500.0
+        actual_amount = new_payment.get('amount', 0)
+        
+        if actual_amount != expected_amount:
+            print(f"❌ Expected payment amount {expected_amount}, got {actual_amount}")
+            return False
+            
+        # Validate payment is marked as paid (received)
+        if not new_payment.get('paid', False):
+            print(f"❌ Expected payment to be marked as paid/received")
+            return False
+            
+        print(f"   ✅ Payment created automatically: R$ {actual_amount:,.2f}")
+        print(f"   ✅ Payment marked as received (paid: {new_payment.get('paid')})")
+        
+        return True
+
     # === CLEANUP ===
 
     def cleanup_created_items(self):
@@ -619,7 +785,9 @@ def main():
         ("CRM - Leads CRUD", tester.test_leads_crud),
         ("Clients Management", tester.test_clients_crud),
         ("Agenda - Tasks CRUD", tester.test_tasks_crud),
+        ("Task with Time Field", tester.test_task_with_time),
         ("Finance - Payments CRUD", tester.test_payments_crud),
+        ("Lead Conversion Creates Payment", tester.test_lead_conversion_creates_payment),
     ]
     
     # Run tests

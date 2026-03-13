@@ -322,7 +322,7 @@ export default function ClientsPage() {
         onConfirm={handleDeleteConfirm}
       />
 
-      {/* New Client Modal */}
+      {/* New Client Modal - Ordem: Empresa, Nome Contato, Telefone, Email, Valor, Observações */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
         <DialogContent className="max-w-lg" data-testid="client-modal">
           <DialogHeader>
@@ -330,40 +330,53 @@ export default function ClientsPage() {
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
+              {/* 1. Nome da Empresa */}
               <div className="col-span-2 space-y-2">
-                <Label>Nome *</Label>
+                <Label>Nome da Empresa *</Label>
+                <Input
+                  value={formData.company}
+                  onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+                  placeholder="Ex: Pizzaria Bella Napoli"
+                  data-testid="client-company-input"
+                />
+              </div>
+              
+              {/* 2. Nome do Contato */}
+              <div className="col-span-2 space-y-2">
+                <Label>Nome do Contato *</Label>
                 <Input
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   required
+                  placeholder="Ex: João Silva"
                   data-testid="client-name-input"
                 />
               </div>
+              
+              {/* 3. Telefone */}
+              <div className="space-y-2">
+                <Label>Telefone</Label>
+                <Input
+                  value={formData.phone}
+                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                  placeholder="(11) 99999-9999"
+                  data-testid="client-phone-input"
+                />
+              </div>
+              
+              {/* 4. Email */}
               <div className="space-y-2">
                 <Label>Email</Label>
                 <Input
                   type="email"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  placeholder="contato@empresa.com"
                   data-testid="client-email-input"
                 />
               </div>
-              <div className="space-y-2">
-                <Label>Telefone</Label>
-                <Input
-                  value={formData.phone}
-                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  data-testid="client-phone-input"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Empresa</Label>
-                <Input
-                  value={formData.company}
-                  onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                  data-testid="client-company-input"
-                />
-              </div>
+              
+              {/* 5. Valor */}
               <div className="space-y-2">
                 <Label>Valor do Contrato</Label>
                 <CurrencyInput
@@ -372,6 +385,8 @@ export default function ClientsPage() {
                   data-testid="client-value-input"
                 />
               </div>
+              
+              {/* Plano */}
               <div className="space-y-2">
                 <Label>Plano do Cliente *</Label>
                 <Select
@@ -387,12 +402,15 @@ export default function ClientsPage() {
                   </SelectContent>
                 </Select>
               </div>
+              
+              {/* 6. Observações */}
               <div className="col-span-2 space-y-2">
-                <Label>Notas</Label>
+                <Label>Observações</Label>
                 <Textarea
                   value={formData.notes}
                   onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                   rows={3}
+                  placeholder="Informações adicionais sobre o cliente..."
                   data-testid="client-notes-input"
                 />
               </div>

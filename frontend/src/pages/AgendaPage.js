@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import api from "../lib/api";
-import { formatDate, TASK_TYPES, isPast, isToday } from "../lib/utils";
+import { formatDate, TASK_TYPES, isPast, isToday, formatTime } from "../lib/utils";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { toast } from "sonner";
-import { Plus, Calendar, Clock, AlertTriangle, CheckCircle2, Trash2 } from "lucide-react";
+import { Plus, Calendar, Clock, AlertTriangle, CheckCircle2, Trash2, User, Building } from "lucide-react";
 
 export default function AgendaPage() {
   const [tasks, setTasks] = useState([]);
@@ -29,6 +29,7 @@ export default function AgendaPage() {
     description: "",
     task_type: "unico",
     due_date: new Date().toISOString().split("T")[0],
+    due_time: "",
     client_id: "none",
     lead_id: "none",
   });
@@ -61,13 +62,14 @@ export default function AgendaPage() {
         ...formData,
         client_id: formData.client_id === "none" ? null : formData.client_id,
         lead_id: formData.lead_id === "none" ? null : formData.lead_id,
+        due_time: formData.due_time || null,
       };
       await api.post("/tasks", payload);
-      toast.success("Tarefa criada com sucesso!");
+      toast.success("Compromisso criado com sucesso!");
       fetchData();
       closeModal();
     } catch (error) {
-      toast.error(error.response?.data?.detail || "Erro ao criar tarefa");
+      toast.error(error.response?.data?.detail || "Erro ao criar compromisso");
     }
   };
 
@@ -127,6 +129,7 @@ export default function AgendaPage() {
       description: "",
       task_type: "outro",
       due_date: new Date().toISOString().split("T")[0],
+      due_time: "",
       client_id: "none",
       lead_id: "none",
     });
@@ -259,30 +262,54 @@ export default function AgendaPage() {
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
         <DialogContent className="max-w-lg" data-testid="task-modal">
           <DialogHeader>
-            <DialogTitle>Nova Tarefa</DialogTitle>
+            <DialogTitle>Novo Compromisso</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label>Título *</Label>
+              <Label>Título do Compromisso *</Label>
               <Input
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                 required
+                placeholder="Ex: Follow-up Cliente Pizzaria"
                 data-testid="task-title-input"
               />
             </div>
 
             <div className="space-y-2">
-              <Label>Descrição</Label>
+              <Label>Descrição / Resumo</Label>
               <Textarea
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 rows={2}
+                placeholder="Ex: Revisar perfil Google e agendar nova postagem"
                 data-testid="task-description-input"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label>Data *</Label>
+                <Input
+                  type="date"
+                  value={formData.due_date}
+                  onChange={(e) => setFormData({ ...formData, due_date: e.target.value })}
+                  required
+                  data-testid="task-due-date-input"
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label>Horário</Label>
+                <Input
+                  type="time"
+                  value={formData.due_time}
+                  onChange={(e) => setFormData({ ...formData, due_time: e.target.value })}
+                  placeholder="HH:MM"
+                  data-testid="task-due-time-input"
+                />
+              </div>
+
               <div className="space-y-2">
                 <Label>Tipo</Label>
                 <Select
@@ -300,17 +327,6 @@ export default function AgendaPage() {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label>Data de Vencimento *</Label>
-                <Input
-                  type="date"
-                  value={formData.due_date}
-                  onChange={(e) => setFormData({ ...formData, due_date: e.target.value })}
-                  required
-                  data-testid="task-due-date-input"
-                />
               </div>
             </div>
 
@@ -394,57 +410,82 @@ export default function AgendaPage() {
 
 function TaskItem({ task, onToggle, onDelete }) {
   const isOverdue = isPast(task.due_date) && !isToday(task.due_date);
+  const timeDisplay = task.due_time ? formatTime(task.due_time) : null;
 
   return (
     <div
-      className={`flex items-center gap-4 p-4 rounded-lg border transition-all duration-200 group ${
+      className={`flex items-start gap-4 p-4 rounded-xl border transition-all duration-200 group ${
         isOverdue
-          ? "bg-red-50 border-red-200"
-          : "bg-white border-slate-200 hover:border-slate-300"
+          ? "bg-gradient-to-r from-red-50 to-red-100/50 border-red-200"
+          : "bg-gradient-to-r from-slate-50 to-white border-slate-200 hover:border-slate-300 hover:shadow-sm"
       }`}
       data-testid={`task-item-${task.id}`}
     >
       <Checkbox
         checked={task.completed}
         onCheckedChange={() => onToggle(task.id, task.completed)}
-        className="data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500"
+        className="mt-1 data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500"
       />
 
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <p className="font-medium text-slate-700 truncate">{task.title}</p>
+        {/* Linha principal: Horário + Título */}
+        <div className="flex items-center gap-3 mb-1">
+          {timeDisplay && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-sm font-mono font-semibold">
+              <Clock className="w-3 h-3" />
+              {timeDisplay}
+            </span>
+          )}
+          <p className={`font-semibold text-slate-800 truncate ${isOverdue ? 'text-red-800' : ''}`}>
+            {task.title}
+          </p>
           {isOverdue && (
-            <Badge variant="destructive" className="text-xs">
-              Atrasada
+            <Badge variant="destructive" className="text-xs shrink-0">
+              Atrasado
             </Badge>
           )}
         </div>
+        
+        {/* Descrição/Resumo */}
         {task.description && (
-          <p className="text-sm text-slate-500 mt-0.5 truncate">{task.description}</p>
+          <p className="text-sm text-slate-600 mt-1 line-clamp-2">{task.description}</p>
         )}
-        <div className="flex items-center gap-3 mt-2 text-xs text-slate-400">
-          {task.client_name && <span>Cliente: {task.client_name}</span>}
-          {task.lead_name && <span>Lead: {task.lead_name}</span>}
+        
+        {/* Info: Cliente/Lead + Data */}
+        <div className="flex items-center flex-wrap gap-3 mt-2 text-xs">
+          {task.client_name && (
+            <span className="inline-flex items-center gap-1 text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">
+              <Building className="w-3 h-3" />
+              {task.client_name}
+            </span>
+          )}
+          {task.lead_name && (
+            <span className="inline-flex items-center gap-1 text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
+              <User className="w-3 h-3" />
+              {task.lead_name}
+            </span>
+          )}
+          <span className={`text-slate-400 ${isOverdue ? 'text-red-500' : ''}`}>
+            {formatDate(task.due_date)}
+          </span>
         </div>
       </div>
 
-      <Badge className={`task-${task.task_type} shrink-0`}>
-        {TASK_TYPES[task.task_type]?.label || task.task_type}
-      </Badge>
-
-      <div className={`text-sm font-mono shrink-0 ${isOverdue ? "text-red-600" : "text-slate-400"}`}>
-        {formatDate(task.due_date)}
+      <div className="flex items-center gap-2 shrink-0">
+        <Badge className={`task-${task.task_type}`}>
+          {TASK_TYPES[task.task_type]?.label || task.task_type}
+        </Badge>
+        
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-red-500 hover:text-red-600 hover:bg-red-50"
+          onClick={() => onDelete(task.id)}
+          data-testid={`delete-task-${task.id}`}
+        >
+          <Trash2 className="w-4 h-4" />
+        </Button>
       </div>
-
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-red-500 hover:text-red-600 hover:bg-red-50"
-        onClick={() => onDelete(task.id)}
-        data-testid={`delete-task-${task.id}`}
-      >
-        <Trash2 className="w-4 h-4" />
-      </Button>
     </div>
   );
 }

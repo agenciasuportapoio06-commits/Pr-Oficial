@@ -190,6 +190,7 @@ class TaskCreate(BaseModel):
     description: Optional[str] = None
     task_type: str = "outro"
     due_date: str
+    due_time: Optional[str] = None  # Horário no formato HH:MM
     client_id: Optional[str] = None
     lead_id: Optional[str] = None
 
@@ -198,6 +199,7 @@ class TaskUpdate(BaseModel):
     description: Optional[str] = None
     task_type: Optional[str] = None
     due_date: Optional[str] = None
+    due_time: Optional[str] = None
     completed: Optional[bool] = None
 
 class TaskResponse(BaseModel):
@@ -206,6 +208,7 @@ class TaskResponse(BaseModel):
     description: Optional[str]
     task_type: str
     due_date: str
+    due_time: Optional[str] = None
     completed: bool
     client_id: Optional[str]
     client_name: Optional[str]
@@ -588,6 +591,7 @@ async def convert_lead_to_client(lead_id: str, plan: str = "unico", user: dict =
     # Create client from lead
     client_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc).isoformat()
+    today_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     
     # Checklist de onboarding completo (12 etapas) - igual para todos os planos
     checklist = generate_checklist(DEFAULT_ONBOARDING_CHECKLIST)
@@ -612,6 +616,24 @@ async def convert_lead_to_client(lead_id: str, plan: str = "unico", user: dict =
     
     # Update lead stage to "fechado"
     await db.leads.update_one({"id": lead_id}, {"$set": {"stage": "fechado", "updated_at": now}})
+    
+    # Se lead tinha valor de contrato, criar registro financeiro automaticamente
+    contract_value = lead.get("contract_value", 0)
+    if contract_value > 0:
+        payment_doc = {
+            "id": str(uuid.uuid4()),
+            "client_id": client_id,
+            "client_name": lead["name"],
+            "description": f"Conversão de Oportunidade - {lead['name']}",
+            "amount": contract_value,
+            "payment_type": "recorrente" if plan == "recorrente" else "pontual",
+            "due_date": today_date,
+            "paid": True,  # Status inicial: Recebido
+            "origin": "conversao_lead",
+            "user_id": user["id"],
+            "created_at": now
+        }
+        await db.payments.insert_one(payment_doc)
     
     return client_doc
 
@@ -923,6 +945,7 @@ async def create_task(data: TaskCreate, user: dict = Depends(get_current_user)):
         "description": data.description,
         "task_type": data.task_type,
         "due_date": data.due_date,
+        "due_time": data.due_time,
         "completed": False,
         "client_id": data.client_id,
         "client_name": client_name,
@@ -1073,7 +1096,10 @@ async def get_dashboard_stats(user: dict = Depends(get_current_user)):
                         "id": task["id"],
                         "title": task["title"],
                         "type": task.get("task_type", "outro"),
-                        "due_date": due_date_str
+                        "due_date": due_date_str,
+                        "due_time": task.get("due_time"),
+                        "client_name": task.get("client_name"),
+                        "lead_name": task.get("lead_name")
                     })
     
     # Financial stats

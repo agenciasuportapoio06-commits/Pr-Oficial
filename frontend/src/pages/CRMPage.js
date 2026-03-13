@@ -14,7 +14,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group";
 import { CurrencyInput } from "../components/CurrencyInput";
 import { toast } from "sonner";
-import { Plus, MoreVertical, Phone, Mail, Building, Calendar, DollarSign, Bell, Trash2, UserCheck, GripVertical, MessageCircle, RefreshCw, User } from "lucide-react";
+import { Plus, MoreVertical, Phone, Mail, Building, Calendar, DollarSign, Bell, Trash2, UserCheck, GripVertical, MessageCircle, RefreshCw, User, UserPlus } from "lucide-react";
 
 const STAGES_ORDER = ["novo_lead", "contato_feito", "reuniao", "proposta", "fechado", "perdido"];
 
@@ -200,15 +200,15 @@ export default function CRMPage() {
   }
 
   return (
-    <div className="p-6 md:p-8" data-testid="crm-page">
+    <div className="p-6 md:p-8 pb-24 md:pb-8" data-testid="crm-page">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 tracking-tight">CRM</h1>
+          <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Oportunidades</h1>
           <p className="text-slate-500 mt-1">Pipeline de vendas</p>
         </div>
-        <Button onClick={() => openModal()} className="gap-2" data-testid="add-lead-btn">
+        <Button onClick={() => openModal()} className="gap-2 hidden md:flex" data-testid="add-lead-btn">
           <Plus className="w-4 h-4" />
-          Novo Lead
+          Nova Oportunidade
         </Button>
       </div>
 
@@ -228,7 +228,7 @@ export default function CRMPage() {
             <div className="kanban-column-body">
               {getLeadsByStage(stage).length === 0 ? (
                 <div className="text-center py-8 text-slate-400 text-sm">
-                  Nenhum lead
+                  Nenhuma oportunidade
                 </div>
               ) : (
                 getLeadsByStage(stage).map((lead) => (
@@ -246,51 +246,84 @@ export default function CRMPage() {
           </div>
         ))}
       </div>
+      
+      {/* FAB - Floating Action Button para Mobile */}
+      <Button 
+        onClick={() => openModal()} 
+        className="fixed bottom-6 right-6 md:hidden w-14 h-14 rounded-full shadow-lg z-50 bg-blue-600 hover:bg-blue-700"
+        size="icon"
+        data-testid="fab-add-lead"
+      >
+        <UserPlus className="w-6 h-6" />
+      </Button>
 
-      {/* Lead Modal */}
+      {/* Lead Modal - Ordem: Empresa, Nome Contato, Telefone, Email, Valor, Observações */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
         <DialogContent className="max-w-lg" data-testid="lead-modal">
           <DialogHeader>
             <DialogTitle>
-              {editingLead ? "Editar Lead" : "Novo Lead"}
+              {editingLead ? "Editar Oportunidade" : "Nova Oportunidade"}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
+              {/* 1. Empresa (Nome da Empresa) */}
               <div className="col-span-2 space-y-2">
-                <Label>Nome *</Label>
+                <Label>Nome da Empresa *</Label>
+                <Input
+                  value={formData.company}
+                  onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+                  placeholder="Ex: Pizzaria Bella Napoli"
+                  data-testid="lead-company-input"
+                />
+              </div>
+              
+              {/* 2. Nome do Contato */}
+              <div className="col-span-2 space-y-2">
+                <Label>Nome do Contato *</Label>
                 <Input
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   required
+                  placeholder="Ex: João Silva"
                   data-testid="lead-name-input"
                 />
               </div>
+              
+              {/* 3. Telefone */}
+              <div className="space-y-2">
+                <Label>Telefone</Label>
+                <Input
+                  value={formData.phone}
+                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                  placeholder="(11) 99999-9999"
+                  data-testid="lead-phone-input"
+                />
+              </div>
+              
+              {/* 4. Email */}
               <div className="space-y-2">
                 <Label>Email</Label>
                 <Input
                   type="email"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  placeholder="contato@empresa.com"
                   data-testid="lead-email-input"
                 />
               </div>
+              
+              {/* 5. Valor */}
               <div className="space-y-2">
-                <Label>Telefone</Label>
-                <Input
-                  value={formData.phone}
-                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  data-testid="lead-phone-input"
+                <Label>Valor do Contrato</Label>
+                <CurrencyInput
+                  value={formData.contract_value}
+                  onChange={(value) => setFormData({ ...formData, contract_value: value })}
+                  data-testid="lead-value-input"
                 />
               </div>
-              <div className="space-y-2">
-                <Label>Empresa</Label>
-                <Input
-                  value={formData.company}
-                  onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                  data-testid="lead-company-input"
-                />
-              </div>
+              
+              {/* Estágio */}
               <div className="space-y-2">
                 <Label>Estágio</Label>
                 <Select
@@ -309,14 +342,8 @@ export default function CRMPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-2">
-                <Label>Valor do Contrato</Label>
-                <CurrencyInput
-                  value={formData.contract_value}
-                  onChange={(value) => setFormData({ ...formData, contract_value: value })}
-                  data-testid="lead-value-input"
-                />
-              </div>
+              
+              {/* Próximo Contato */}
               <div className="space-y-2">
                 <Label>Próximo Contato</Label>
                 <Input
@@ -326,7 +353,9 @@ export default function CRMPage() {
                   data-testid="lead-next-contact-input"
                 />
               </div>
-              <div className="col-span-2 space-y-2">
+              
+              {/* Lembrete */}
+              <div className="space-y-2">
                 <Label>Lembrete</Label>
                 <Input
                   value={formData.reminder}
@@ -335,12 +364,15 @@ export default function CRMPage() {
                   data-testid="lead-reminder-input"
                 />
               </div>
+              
+              {/* 6. Observações */}
               <div className="col-span-2 space-y-2">
-                <Label>Notas</Label>
+                <Label>Observações</Label>
                 <Textarea
                   value={formData.notes}
                   onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                   rows={3}
+                  placeholder="Informações adicionais sobre o cliente..."
                   data-testid="lead-notes-input"
                 />
               </div>
@@ -350,7 +382,7 @@ export default function CRMPage() {
                 Cancelar
               </Button>
               <Button type="submit" data-testid="lead-submit-btn">
-                {editingLead ? "Salvar" : "Criar Lead"}
+                {editingLead ? "Salvar" : "Criar Oportunidade"}
               </Button>
             </DialogFooter>
           </form>
